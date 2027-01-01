@@ -317,7 +317,7 @@ function rollTo() {
 
 for (const button of $$('.motion')) button.addEventListener('click', () => {
   const choice = calm ? 'on' : 'off';
-  try { localStorage.setItem('motion', choice); scrollTo({ top: 0, behavior: 'instant' }); location.reload(); } catch { location.search = `?motion=${choice}`; }
+  try { localStorage.setItem('motion', choice); scrollTo({ top: 0, behavior: 'instant' }); history.replaceState(null, '', location.pathname); location.reload(); } catch { location.search = `?motion=${choice}`; }
 });
 
 await document.fonts.ready;

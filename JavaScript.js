@@ -1,48 +1,48 @@
-const header = document.querySelector('[data-menu]');
-const menuToggle = header.querySelector('.menu-toggle');
-const menu = header.querySelector('.site-nav');
-const desktopMenu = window.matchMedia('(min-width: 720px)');
+// Behaviour of the pages around the homepage. Everything here is an extra: the pages read and link without it.
+const root = document.documentElement, calm = root.hasAttribute('data-calm');
 
-function setMenu(open) {
-    menuToggle.setAttribute('aria-expanded', String(open));
+/* Animations can be switched off here or on the homepage; both share the choice. */
+const toggle = document.querySelector('.motion-toggle');
+toggle.textContent = calm ? 'Turn on animations' : 'Turn off animations';
+toggle.hidden = false;
+toggle.addEventListener('click', () => {
+    const choice = calm ? 'on' : 'off';
+    // A ?motion=… left in the address would undo the choice after the reload, so it goes first.
+    try { localStorage.setItem('motion', choice); history.replaceState(null, '', location.pathname); location.reload(); } catch { location.search = `?motion=${choice}`; }
+});
+
+/* The ball sticks to the middle of the screen in CSS; this turns it and drops it into the last hole. */
+const track = document.querySelector('.track');
+if (track) {
+    const ball = track.querySelector('.ball');
+    const roll = () => {
+        const { top, height } = ball.getBoundingClientRect();
+        const left = track.getBoundingClientRect().bottom - 20 - (top + height / 2);
+        const drop = Math.min(1, Math.max(0, 1 - left / 34));
+        ball.style.transform = `translateY(${drop * 7}px) rotate(${calm ? 0 : scrollY / 20}rad) scale(${1 - drop * .45})`;
+    };
+    addEventListener('scroll', roll, { passive: true });
+    addEventListener('resize', roll);
+    roll();
 }
 
-header.setAttribute('data-menu-ready', '');
-menuToggle.hidden = false;
-menuToggle.addEventListener('click', () => {
-    setMenu(menuToggle.getAttribute('aria-expanded') === 'false');
-});
-menu.addEventListener('click', event => {
-    const link = event.target.closest('a');
-    if (link && !desktopMenu.matches && link.pathname === location.pathname) {
-        setMenu(false);
-        const section = link.hash && document.getElementById(link.hash.slice(1));
-        if (section) {
-            section.tabIndex = -1;
-            section.focus({ preventScroll: true });
-        } else {
-            menuToggle.focus();
-        }
+/* Gameplay clips play only while they are on screen. */
+if (!calm && !navigator.connection?.saveData) {
+    for (const video of document.querySelectorAll('.shot video')) {
+        video.addEventListener('playing', () => video.classList.add('on'));
+        new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return video.pause();
+            if (!video.src) { video.muted = true; video.src = video.dataset.src; }
+            video.play().catch(() => {});
+        }, { threshold: .4 }).observe(video);
     }
-});
-header.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
-        setMenu(false);
-        menuToggle.focus();
-    }
-});
-desktopMenu.addEventListener('change', () => {
-    setMenu(false);
-    if (!desktopMenu.matches && menu.contains(document.activeElement)) menuToggle.focus();
-});
+}
 
-const collection = document.querySelector('[data-collection]');
-if (collection) {
-    const filters = collection.querySelector('.filters');
-    const cards = [...collection.querySelectorAll('.project-card')];
-    const status = collection.querySelector('.results-count');
-
-    function filterProjects() {
+const filters = document.querySelector('.filters');
+if (filters) {
+    const cards = [...document.querySelectorAll('[data-categories]')];
+    const status = document.querySelector('.results-count');
+    const filterProjects = () => {
         const selected = filters.querySelector(':checked').value;
         let visible = 0;
         for (const card of cards) {
@@ -50,72 +50,14 @@ if (collection) {
             if (!card.hidden) visible += 1;
         }
         status.textContent = `${visible} ${visible === 1 ? 'project' : 'projects'}`;
-    }
-
+    };
     filters.hidden = false;
     filters.addEventListener('change', filterProjects);
     window.addEventListener('pageshow', filterProjects);
     filterProjects();
 }
 
-const projectTabs = document.querySelector('[data-project-tabs]');
-if (projectTabs) {
-    const tabList = projectTabs.querySelector('.project-tab-list');
-    const tabs = [...tabList.querySelectorAll('a')];
-    const panels = tabs.map(tab => document.getElementById(tab.hash.slice(1)));
-
-    function showTab(index) {
-        tabs.forEach((tab, position) => {
-            const selected = position === index;
-            tab.setAttribute('aria-selected', String(selected));
-            tab.tabIndex = selected ? 0 : -1;
-            panels[position].hidden = !selected;
-        });
-    }
-
-    function openTab(index) {
-        const tab = tabs[index];
-        if (tab.hash !== location.hash) history.pushState(null, '', tab.hash);
-        showTab(index);
-        tab.focus();
-    }
-
-    function syncTabs() {
-        const index = tabs.findIndex(tab => tab.hash === location.hash);
-        if (index >= 0 || !location.hash) showTab(Math.max(index, 0));
-    }
-
-    tabList.setAttribute('role', 'tablist');
-    tabList.setAttribute('aria-label', 'Project sections');
-    tabs.forEach((tab, index) => {
-        tab.setAttribute('role', 'tab');
-        tab.setAttribute('aria-controls', panels[index].id);
-        panels[index].setAttribute('role', 'tabpanel');
-        panels[index].setAttribute('aria-labelledby', tab.id);
-        panels[index].tabIndex = 0;
-        tab.addEventListener('click', event => {
-            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-            event.preventDefault();
-            openTab(index);
-        });
-        tab.addEventListener('keydown', event => {
-            const targets = {
-                ArrowLeft: (index - 1 + tabs.length) % tabs.length,
-                ArrowRight: (index + 1) % tabs.length,
-                Home: 0,
-                End: tabs.length - 1,
-            };
-            const target = targets[event.key];
-            if (!Number.isInteger(target)) return;
-            event.preventDefault();
-            openTab(target);
-        });
-    });
-    showTab(0);
-    syncTabs();
-    window.addEventListener('hashchange', syncTabs);
-}
-
+/* YouTube loads only after the visitor asks for the video. */
 for (const card of document.querySelectorAll('[data-video-id]')) {
     const play = card.querySelector('[data-play-video]');
     play.hidden = false;
@@ -126,7 +68,7 @@ for (const card of document.querySelectorAll('[data-video-id]')) {
         player.referrerPolicy = 'strict-origin-when-cross-origin';
         player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
         player.allowFullscreen = true;
-        card.querySelector('.video-embed').append(player);
+        card.querySelector('.shot').replaceChildren(player);
         player.focus();
         play.remove();
     });

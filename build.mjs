@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renderHome } from './home.mjs';
 import { cvVariants, experience, freelance, profile, projects, skills, testimonials } from './portfolio.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -14,15 +15,16 @@ if (!siteUrl.pathname.endsWith('/')) siteUrl.pathname += '/';
 if (publish && siteUrl.href !== new URL('/', profile.domain).href) throw new Error('Branch publishing requires the production URL.');
 const basePath = siteUrl.pathname.slice(0, -1);
 const template = readFileSync(join(root, 'index.template.html'), 'utf8');
+const homeTemplate = readFileSync(join(root, 'home.template.html'), 'utf8');
 const media = JSON.parse(readFileSync(join(root, 'assets/media.json'), 'utf8'));
 const published = projects.filter(project => !project.draft);
-const files = new Set(['style.css', 'JavaScript.js', 'assets/fonts/playfair-display.woff2', 'assets/fonts/OFL.txt', 'assets/media/avatar.webp', 'assets/media/favicon.png', 'assets/media/social.jpg']);
+const sounds = ['putt', 'knock', 'cup', 'win', 'stop', 'start', 'burst', 'swish', 'frozen'].map(name => `assets/sounds/${name}.mp3`);
+const files = new Set(['style.css', 'JavaScript.js', 'golf.css', 'golf.js', 'golf-sound.js', ...sounds, 'assets/fonts/playfair-display.woff2', 'assets/fonts/OFL.txt', 'assets/media/avatar.webp', 'assets/media/favicon.png', 'assets/media/social.jpg']);
 const cvs = cvVariants.filter(({ file }) => {
   if (!/^[a-z0-9-]+\.pdf$/.test(file)) throw new Error(`Invalid CV filename: ${file}`);
   const path = join(root, 'cv', file);
   return existsSync(path) && statSync(path).isFile() && readFileSync(path).subarray(0, 5).toString() === '%PDF-';
 });
-const primaryCV = cvs.find(cv => cv.primary) ?? cvs.find(cv => cv.file === 'kacper-glinka-game-developer.pdf');
 const title = `${profile.name} | ${profile.role}`;
 const description = 'Kacper Glinka is a game and software developer in Poland. Explore Unity and C# games, Unreal Engine prototypes, web applications and commercial Fiverr work.';
 const homepageImage = { path: '/assets/media/social.jpg', width: 1200, height: 630, alt: `${title} with screenshots of Mini Wall Golf and Office Fools` };
@@ -46,10 +48,6 @@ function siteLink(path) {
 
 function projectPath(project) {
   return `/projects/${project.slug}/`;
-}
-
-function cvLink(cv, label = cv.title) {
-  return `<a class="button button-secondary" href="${sitePath(`/cv/${cv.file}`)}" download>${escape(label)}</a>`;
 }
 
 function assetVariants(id) {
@@ -99,11 +97,11 @@ function footer() {
   </div></footer>`;
 }
 
-function page({ route, pageTitle, summary, share = homepageImage, schema, main, noindex = false }) {
+function page({ route, pageTitle, summary, share = homepageImage, schema, main, noindex = false, themeColor = '#100d13', layout = template }) {
   const canonical = siteLink(route);
   const head = `<title>${escape(pageTitle)}</title>
     <meta name="description" content="${escape(summary)}">
-    <meta name="theme-color" content="#100d13">
+    <meta name="theme-color" content="${themeColor}">
     ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${canonical}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="${escape(profile.name)}">
@@ -117,7 +115,7 @@ function page({ route, pageTitle, summary, share = homepageImage, schema, main, 
     <meta name="twitter:card" content="summary_large_image">`}
     ${schema ? `<script type="application/ld+json">${JSON.stringify(schema).replaceAll('<', '\\u003c')}</script>` : ''}`;
   const slots = { head, header: header(route), main, footer: footer(), basePath };
-  return template.replace(/\{\{(head|header|main|footer|basePath)\}\}/g, (_, slot) => slots[slot]).replace(/^[ \t]+$/gm, '');
+  return layout.replace(/\{\{(head|header|main|footer|basePath)\}\}/g, (_, slot) => slots[slot]).replace(/^[ \t]+$/gm, '');
 }
 
 function projectCategories(project) {
@@ -141,60 +139,10 @@ function projectCard(project, { featured = false, eager = false, priority = fals
 }
 
 function homePage() {
-  const featured = published.filter(project => project.featured).sort((left, right) => left.featured - right.featured);
-  const example = published.find(project => project.slug === freelance.example);
-  const otherCVs = cvs.filter(cv => cv !== primaryCV);
-  return page({ route: '/', pageTitle: title, summary: description,
+  const ordered = [...published].sort((left, right) => (left.featured ?? 99) - (right.featured ?? 99));
+  return page({ route: '/', pageTitle: title, summary: description, themeColor: '#d9343c', layout: homeTemplate,
     schema: { '@context': 'https://schema.org', '@type': 'ProfilePage', url: siteLink('/'), mainEntity: { '@type': 'Person', '@id': siteLink('/#kacper'), name: profile.name, alternateName: profile.alias, jobTitle: profile.role, url: siteLink('/'), image: siteLink('/assets/media/avatar.webp'), sameAs: Object.values(profile.links), address: { '@type': 'PostalAddress', addressLocality: profile.location.split(',')[0], addressCountry: 'PL' } } },
-    main: `<section class="hero wrap" aria-labelledby="hero-title">
-      <p class="eyebrow availability">${escape(profile.availability)}<span class="hero-location">${escape(profile.location)}</span></p>
-      <h1 id="hero-title">${escape(profile.name)}</h1>
-      <p class="hero-role">${escape(profile.role)}</p>
-      <p class="hero-intro">${escape(profile.intro)}</p>
-      <div class="actions hero-actions"><a class="button button-primary" href="#projects">View Projects</a>${primaryCV ? cvLink(primaryCV, 'Download CV') : ''}<a class="button button-secondary" href="#contact">Contact Me</a></div>
-    </section>
-    <section class="wrap section" id="projects" aria-labelledby="projects-title">
-      <div class="section-heading"><h2 id="projects-title">Featured projects</h2><a class="text-link" href="${sitePath('/projects/')}">All projects</a></div>
-      <div class="project-grid featured-grid">${featured.map((project, index) => projectCard(project, { featured: true, eager: index < 2, priority: index === 0 })).join('')}</div>
-    </section>
-    <section class="section band" id="experience" aria-labelledby="experience-title"><div class="wrap freelance-grid">
-      <div><p class="eyebrow">Commercial experience · ${escape(freelance.platform)}</p>
-        <h2 id="experience-title">${escape(freelance.role)}</h2>
-        <p class="section-intro">${escape(freelance.summary)}</p>
-      </div>
-      <div>
-        <ul class="list-lines">${freelance.responsibilities.map(item => `<li>${escape(item)}</li>`).join('')}</ul>
-        <div class="actions">${example ? `<a class="button button-primary" href="${sitePath(projectPath(example))}">View ${escape(example.title)}</a>` : ''}${external('Fiverr profile', profile.links.fiverr, 'button button-secondary')}</div>
-      </div>
-    </div></section>
-    <section class="wrap section" id="testimonials" aria-labelledby="testimonials-title">
-      <div class="section-heading"><h2 id="testimonials-title">Client feedback</h2>${external('Fiverr profile', profile.links.fiverr)}</div>
-      <div class="testimonial-grid">${testimonials.map(review => `<figure class="review">
-        <div class="rating"><span aria-hidden="true">${'★'.repeat(review.rating)}</span><span>${review.rating}/5</span></div>
-        <blockquote><p>${escape(review.quote)}</p></blockquote>
-        <figcaption>
-          ${review.avatar ? `<span class="review-avatar">${image({ id: review.avatar, alt: '' }, '40px')}</span>` : ''}
-          <div class="review-person">
-            <strong>${escape(review.name)}</strong>
-            <span class="review-country">${review.flag ? image({ id: review.flag, alt: '' }, '18px') : ''}${escape(review.country)}</span>
-          </div>
-        </figcaption>
-      </figure>`).join('')}</div>
-    </section>
-    <section class="section band" id="skills" aria-labelledby="skills-title"><div class="wrap skills-layout">
-      <h2 id="skills-title">Technical skills</h2>
-      <div class="skill-groups">${skills.map(group => `<section><h3>${escape(group.title)}</h3>${tags(group.items)}</section>`).join('')}</div>
-    </div></section>
-    <section class="wrap section about-grid" id="about" aria-labelledby="about-title">
-      <div><h2 id="about-title">About me</h2>${profile.about.map((item, index) => `<p${index === 0 ? ' class="section-intro"' : ''}>${escape(item)}</p>`).join('')}</div>
-      <div class="work-history"><h3>Additional experience</h3><ul class="list-lines">${experience.map(job => `<li><div class="job-title"><strong>${escape(job.employer)}</strong>${job.period ? `<span>${escape(job.period)}</span>` : ''}</div><p class="job-role">${escape(job.role)}</p><p>${escape(job.details)}</p></li>`).join('')}</ul></div>
-    </section>
-    <section class="section contact-section" id="contact" aria-labelledby="contact-title"><div class="wrap contact-grid">
-      <div><h2 id="contact-title">Get in touch</h2><p class="section-intro">${escape(profile.contactIntro)}</p><a class="email-link" href="mailto:${escape(profile.email)}">${escape(profile.email)}</a></div>
-      <div class="contact-links"><div class="actions">${external('LinkedIn', profile.links.linkedin, 'button button-secondary')}${external('GitHub', profile.links.github, 'button button-secondary')}${external('Fiverr', profile.links.fiverr, 'button button-secondary')}</div>
-        ${cvs.length ? `<div id="cv" class="cv-links"><h3>CV downloads</h3>${primaryCV ? cvLink(primaryCV) : ''}${otherCVs.length > 1 ? `<details><summary>Other CVs</summary><div class="actions">${otherCVs.map(cv => cvLink(cv)).join('')}</div></details>` : otherCVs.map(cv => cvLink(cv)).join('')}</div>` : ''}
-      </div>
-    </div></section>`,
+    main: renderHome({ content: { profile, freelance, testimonials, skills, experience }, projects: ordered, cvs, image, external: (label, url) => external(label, url, ''), escape, path: sitePath }),
   });
 }
 
@@ -235,11 +183,11 @@ function projectTabs(overview, comments) {
     <div id="overview">${overview}</div>
     <section id="jam-comments" class="jam-comments">
       <h2>Jam comments</h2>
-      <p class="section-intro">Short quotes and summaries from players who commented on the April Fools’ Day Jam 3 submission.</p>
+      <p class="section-intro">Short quotes from players who commented on the April Fools’ Day Jam 3 submission.</p>
       ${external('Read the full discussion on itch.io', comments.url)}
       <ul class="list-lines jam-comment-list">${comments.entries.map(entry => `<li>
         ${external(entry.author, entry.url)}
-        ${entry.quote ? `<blockquote cite="${escape(entry.url)}"><p>“${escape(entry.quote)}”</p></blockquote>` : `<p>${escape(entry.summary)}</p>`}
+        <blockquote cite="${escape(entry.url)}"><p>“${escape(entry.quote)}”</p></blockquote>
       </li>`).join('')}</ul>
     </section>
   </div>`;

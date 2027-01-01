@@ -226,6 +226,7 @@ function projectPage(project) {
 
 const slugs = new Set();
 for (const project of published) {
+  if (project.clip) files.add(`assets/clips/${project.clip}`);
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.slug) || slugs.has(project.slug)) throw new Error(`Invalid or duplicate project slug: ${project.slug}`);
   if (!project.images?.length) throw new Error(`Public project needs media: ${project.slug}`);
   slugs.add(project.slug);

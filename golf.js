@@ -26,7 +26,7 @@ document.addEventListener('click', event => {
   const opener = event.target.closest('[data-open]');
   if (!opener || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  origin = $('.card img', opener.closest('.pit'));
+  origin = $('.shot', opener.closest('article'));
   morph(origin, cover, () => { dialog.innerHTML = $(`#sheet-${opener.dataset.open}`).innerHTML; if (!dialog.open) dialog.showModal(); dialog.scrollTop = 0; });
 });
 
@@ -42,7 +42,7 @@ function setFrozen(next) {
   root.classList.toggle('frozen', frozen);
   watchLabel.textContent = frozen ? 'Start time' : 'Stop time';
   if (!frozen) papers.forEach(p => { p.read = false; });
-  stopTime(frozen); if (!frozen && aimed) hitBall();
+  clips.forEach(update => update()); stopTime(frozen); if (!frozen && aimed) hitBall();
   coach();
 }
 watch.addEventListener('click', () => setFrozen(!frozen));
@@ -53,6 +53,20 @@ addEventListener('keydown', event => {
   if (event.code !== 'Space' || event.target.closest?.('button, a') || !root.classList.contains('zone')) return;
   event.preventDefault(); if (!event.repeat) setFrozen(!frozen);
 });
+
+/* Gameplay clips play only while their card is on screen, and stop with time. */
+const clips = calm || navigator.connection?.saveData ? [] : $$('.shot video').map(video => {
+  let seen = false;
+  const update = () => {
+    if (!seen || frozen || dialogOpen()) return video.pause();
+    if (!video.src) { video.muted = true; video.src = video.dataset.src; }
+    video.play().catch(() => {});
+  };
+  video.addEventListener('playing', () => video.classList.add('on'));
+  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; update(); }, { threshold: .4 }).observe(video);
+  return update;
+});
+new MutationObserver(() => clips.forEach(update => update())).observe(dialog, { attributeFilter: ['open'] });
 
 /* Opening green. The physics runs in fixed steps of game time, so the dotted preview is exactly what happens. */
 const green = $('.green'), putt = $('#putt'), grip = $('.grip'), keeper = $('.keeper'), mown = $('.mown'), target = $('#target'), rail = $('.rail'), aim = $('.aim path'), strokes = $('#strokes'), again = $('#again'), availability = strokes.textContent, glyphs = $$('h1 span');

@@ -6,8 +6,8 @@ export const profile = {
   location: 'Ostrołęka, Poland',
   availability: 'Available immediately',
   email: 'stifler.kacper@gmail.com',
-  intro: 'I build games and interactive applications with C#, Unity, HTML and CSS. I’ve delivered paid game development work for international clients through Fiverr.',
-  contactIntro: 'I’m open to relocation for game and software development roles. I’m also interested in software QA and IT support opportunities.',
+  intro: 'I build games in Unity with C#, prototypes in Unreal Engine, and web apps with JavaScript and React. I’ve delivered paid game development work for international clients through Fiverr.',
+  contactIntro: 'I’m open to relocation for game and software development roles.',
   about: [
     'I’m Kacper Glinka, also known as Ponton. I graduated as a Technician Programmer in 2025. My projects span Unity gameplay, Unreal Engine prototypes, and web interfaces that use external APIs.',
     'Freelance work taught me to turn a client brief into a deliverable, communicate progress and agree on scope in English or Polish. My IT internships gave me practical experience diagnosing hardware and configuring Windows systems.',
@@ -33,7 +33,7 @@ export const freelance = {
 
 export const testimonials = [
   { name: 'pawielbeats', country: 'Denmark', flag: 'flag-denmark', avatar: 'fiverr-avatar-default', rating: 5, quote: "Very talented game dev. Great communication, great skills and fast delivery. If you care about quality, details of your game, definitely hire this guy! Works hard, listens to your ideas and most importantly he's passionate about what he's doing. 5/5" },
-  { name: 'pauloskoutsonas', country: 'Greece', flag: 'flag-greece', avatar: 'fiverr-avatar-default', rating: 5, quote: 'Worked with him for a unity project. He did a great job and made all the assets used in the game. Very cooperable and nice guy. Would defenitely recommend to anyone!' },
+  { name: 'pauloskoutsonas', early: true, country: 'Greece', flag: 'flag-greece', avatar: 'fiverr-avatar-default', rating: 5, quote: 'Worked with him for a unity project. He did a great job and made all the assets used in the game. Very cooperable and nice guy. Would defenitely recommend to anyone!' },
   { name: 'a4productions', country: 'United States', flag: 'flag-united-states', avatar: 'fiverr-avatar-a4productions', rating: 5, quote: 'Great pixelated game art.' },
   { name: 'michalrosiak', country: 'Poland', flag: 'flag-poland', avatar: 'fiverr-avatar-michalrosiak', rating: 5, quote: 'All its Ok. Very satisfied.' },
 ];
@@ -72,7 +72,8 @@ export const projects = [
       { id: 'mini-wall-golf', alt: 'Three Mini Wall Golf screens showing the skins menu and two puzzle courses' },
       { id: 'mini-wall-golf-banner', alt: 'Mini Wall Golf title banner with a pixel-art golf icon' },
     ],
-    links: [{ label: 'Play in browser on itch.io', url: 'https://ponton.itch.io/mini-wall-golf' }, { label: 'Android download on itch.io', url: 'https://ponton.itch.io/mini-wall-golf#download' }],
+    clip: 'mini-wall-golf.mp4',
+    links: [{ action: 'Play in browser', label: 'Play in browser on itch.io', url: 'https://ponton.itch.io/mini-wall-golf' }, { label: 'Android download on itch.io', url: 'https://ponton.itch.io/mini-wall-golf#download' }],
   },
   {
     slug: 'office-fools', title: 'Office Fools', category: 'game', label: 'Game jam', featured: 2, status: 'Released',
@@ -82,7 +83,7 @@ export const projects = [
     achievements: ['7th on the April Fools’ Day Jam 3 judges’ list', '8th overall and 5th for Fun in community voting'],
     details: ['I built a first-person interaction loop for talking to coworkers, picking up and throwing objects, and pulling pranks while time is frozen. The watch and its dialogue tie those interactions together.'],
     images: [{ id: 'office-fools', alt: 'First-person view of a coworker in an Office Fools cubicle with a talk prompt' }],
-    links: [{ label: 'Windows download on itch.io', url: 'https://ponton.itch.io/office-fools' }, { label: 'Judges’ list', url: 'https://itch.io/jam/april-fools-day-jam-2025' }, { label: 'Community results', url: 'https://itch.io/jam/april-fools-day-jam-2025/rate/3440032' }],
+    links: [{ action: 'Download for Windows', label: 'Windows download on itch.io', url: 'https://ponton.itch.io/office-fools' }, { label: 'Judges’ list', url: 'https://itch.io/jam/april-fools-day-jam-2025' }, { label: 'Community results', url: 'https://itch.io/jam/april-fools-day-jam-2025/rate/3440032' }],
     jamComments: {
       url: 'https://itch.io/jam/april-fools-day-jam-2025/rate/3440032#comments',
       entries: [
@@ -97,7 +98,7 @@ export const projects = [
     },
   },
   {
-    slug: '2d-shooter', title: '2D Shooter', category: 'game', label: 'Commercial project', featured: 3, status: 'Delivered', commercial: true,
+    slug: '2d-shooter', title: '2D Shooter', category: 'game', label: 'Commercial project', featured: 3, status: 'Delivered', commercial: true, clip: '2d-shooter.mp4',
     technologies: ['Unity'],
     description: 'A short 2D Windows game built to a paying Fiverr client’s requirements.',
     role: 'Freelance game development',
@@ -131,7 +132,7 @@ export const projects = [
     details: ['I used Blueprints to prototype the gameplay in a realistic 3D setting. The development video shows the process, and itch.io has downloadable builds with and without RTX.'],
     images: [{ id: 'gd-3d', alt: 'GD 3D project art showing a block character in a rocky 3D environment' }],
     videos: [{ id: 'XFEbFDOPkUQ', title: 'GD 3D development video' }],
-    links: [{ label: 'Download on itch.io', url: 'https://pontondev.itch.io/realistyczny-geometry-dash-3d' }],
+    links: [{ action: 'Download', label: 'Download on itch.io', url: 'https://pontondev.itch.io/realistyczny-geometry-dash-3d' }],
   },
   {
     slug: 'minecraft-horror', title: 'Minecraft Horror', category: 'game', label: 'Personal project', status: 'Released',
@@ -141,7 +142,7 @@ export const projects = [
     details: ['I built the game for a development video. The released build supports up to four players and uses Steam for multiplayer. The download page includes third-party asset credits.'],
     images: [{ id: 'minecraft-horror', alt: 'Project art showing Herobrine with glowing eyes in a torch-lit Minecraft-inspired scene' }],
     videos: [{ id: 'FyY4phqbrrw', title: 'Minecraft Horror development video', embed: false }],
-    links: [{ label: 'Windows download on itch.io', url: 'https://pontondev.itch.io/herobrine-horror' }],
+    links: [{ action: 'Download', label: 'Windows download on itch.io', url: 'https://pontondev.itch.io/herobrine-horror' }],
   },
   {
     slug: 'fake-ad-game', title: 'Fake Ad Game', category: 'game', label: 'Personal project', status: 'Prototype',
@@ -151,7 +152,7 @@ export const projects = [
     details: ['I built a playable version of the ad concept. The development video follows the prototype from a single character to a crowd moving through numbered gates.'],
     images: [{ id: 'fake-ad-game', alt: 'Early and later versions of the Fake Ad Game prototype, with numbered gates and a crowd of characters' }],
     videos: [{ id: 'N9FiCA9I6ro', title: 'Fake Ad Game development video' }],
-    links: [{ label: 'Download on itch.io', url: 'https://pontondev.itch.io/fakeadgame' }],
+    links: [{ action: 'Download', label: 'Download on itch.io', url: 'https://pontondev.itch.io/fakeadgame' }],
   },
   {
     slug: 'where-in-the-world', title: 'Where in the world?', category: 'web', label: 'Web application',
@@ -160,7 +161,7 @@ export const projects = [
     role: 'Frontend development',
     details: ['I built this for a Frontend Mentor challenge. It presents flags, populations, regions and capitals in a searchable grid, with a light and a dark theme. Every country page links to its neighbours.', 'The public API that the site first used has shut down, so the country data now ships with the site.'],
     images: [{ id: 'where-in-the-world', alt: 'Country browser showing search, a region filter and a grid of country flags' }],
-    links: [{ label: 'Open live site', url: 'https://pontonx.github.io/rest-countries-api-without-color-theme-switcher-master/' }, { label: 'Source code on GitHub', url: 'https://github.com/pontonx/rest-countries-api-without-color-theme-switcher-master' }, { label: 'Frontend Mentor', url: 'https://www.frontendmentor.io/' }],
+    links: [{ action: 'Open site', label: 'Open live site', url: 'https://pontonx.github.io/rest-countries-api-without-color-theme-switcher-master/' }, { label: 'Source code on GitHub', url: 'https://github.com/pontonx/rest-countries-api-without-color-theme-switcher-master' }, { label: 'Frontend Mentor', url: 'https://www.frontendmentor.io/' }],
   },
   {
     slug: 'weather-app', title: 'Weather App', category: 'web', label: 'Web application',
@@ -169,6 +170,6 @@ export const projects = [
     role: 'Frontend development and API integration',
     details: ['My first React project. You can search by city name or postal code, and suggestions show the code and county so that places with the same name are easy to tell apart. The app shows the temperature, conditions, humidity, wind, sunrise and sunset in the city’s own time, with a forecast for the next five days. You can set a default city, and there are clear states for a city that is not found and for a failed connection.'],
     images: [{ id: 'weather-app', alt: 'Weather App with a city search field, the current weather in Warsaw and a five-day forecast over a forest at sunset' }],
-    links: [{ label: 'Open live app', url: 'https://pontonx.github.io/react-weather-app/' }, { label: 'Source code on GitHub', url: 'https://github.com/pontonx/react-weather-app' }],
+    links: [{ action: 'Open app', label: 'Open live app', url: 'https://pontonx.github.io/react-weather-app/' }, { label: 'Source code on GitHub', url: 'https://github.com/pontonx/react-weather-app' }],
   },
 ];

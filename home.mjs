@@ -8,7 +8,16 @@ const letters = word => [...word].map(letter => `<span>${letter}</span>`).join('
 export function renderHome({ content, projects, cvs, image, external, escape, path }) {
   const { profile, freelance, testimonials, skills, experience } = content;
   const list = (items, className = '') => `<ul${className ? ` class="${className}"` : ''}>${items.map(item => `<li>${escape(item)}</li>`).join('')}</ul>`;
-  const open = project => `<a class="open" href="${path(`/projects/${project.slug}/`)}" data-open="${project.slug}">Project details<span class="sr"> for ${escape(project.title)}</span></a>`;
+  // The one thing to do with a project (play it, download it, open it) comes before reading about it.
+  function actions(project) {
+    const main = project.links?.find(link => link.action), name = escape(project.title);
+    return `<div class="actions">${main ? external(main.action, main.url).replace('<a class=""', '<a class="open"').replace('</a>', `<span class="sr">: ${name}</span></a>`) : ''}<a class="open${main ? ' quiet' : ''}" href="${path(`/projects/${project.slug}/`)}" data-open="${project.slug}">Project details<span class="sr"> for ${name}</span></a></div>`;
+  }
+  // golf.js loads the clip once the card is on screen; without it the screenshot stays.
+  const shot = (project, sizes) => `<div class="shot">${image(project.images[0], sizes)}${project.clip ? `<video data-src="${path(`/assets/clips/${project.clip}`)}" width="960" height="540" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video>` : ''}</div>`;
+  const review = ({ quote, avatar, name, country, rating }, className = '') => `<figure class="shout${className}"><blockquote>${escape(quote)}</blockquote><figcaption>${image({ id: avatar, alt: '' }, '44px')}<span>${escape(name)}, ${escape(country)}<br>${rating} out of 5 on Fiverr</span></figcaption></figure>`;
+  const holes = projects.filter(project => project.featured), others = projects.filter(project => !project.featured);
+  const early = testimonials.find(item => item.early);
 
   // The sheets of paper the ball knocks into the air. Each one carries a real fact about the project.
   function papers(project) {
@@ -56,10 +65,11 @@ export function renderHome({ content, projects, cvs, image, external, escape, pa
 <div class="course" id="projects">
   <svg aria-hidden="true"><defs><pattern id="checker" width="88" height="88" patternUnits="userSpaceOnUse"><path fill="#b6da5b" d="M0 0h88v88H0z"/><path fill="#8fc649" d="M0 0h44v44H0zM44 44h44v44H44z"/></pattern></defs>
     <g fill="none" stroke-linecap="round"><path stroke="#b98a14" stroke-opacity=".35" stroke-width="146" transform="translate(0 12)"/><path stroke="#fff3e6" stroke-width="142"/><path stroke="#d9343c" stroke-width="142" stroke-dasharray="18 18" stroke-linecap="butt"/><path stroke="url(#checker)" stroke-width="114"/></g></svg>
-  ${projects.map((project, index) => `<article class="pit" id="${project.slug}"><div class="cup" data-stop><div class="hole">${flag(index + 1)}</div></div>
-    <div class="card">${image(project.images[0], '(min-width: 800px) 58vw, 100vw')}<div class="card-text"><h2>${escape(project.title)}</h2><div><p>${escape(project.description)}</p><p class="facts">${escape(project.label)}. ${escape(project.technologies.join(', '))}</p></div>${open(project)}</div></div>${project.slug === 'office-fools' ? papers(project) : ''}</article>`).join('\n  ')}
+  ${holes.map((project, index) => `<article class="pit${index % 2 ? ' flip' : ''}" id="${project.slug}"><div class="cup" data-stop><div class="hole">${flag(index + 1)}</div></div>
+    <div class="card">${shot(project, '(min-width: 800px) 58vw, 100vw')}<div class="card-text"><h2>${escape(project.title)}</h2><div><p>${escape(project.description)}</p><p class="facts">${escape(project.label)}. ${escape(project.technologies.join(', '))}</p></div>${actions(project)}</div></div>${project.slug === 'office-fools' ? papers(project) : ''}</article>${project.commercial && early ? `\n  ${review(early, ' early')}` : ''}`).join('\n  ')}
+  <section class="club" id="more" data-via="50"><h2>More projects</h2><div class="shelf">${others.map(project => `<article class="mini" id="${project.slug}">${shot(project, '(min-width: 1000px) 27vw, (min-width: 800px) 42vw, 34vw')}<div><h3>${escape(project.title)}</h3><p>${escape(project.description)}</p><p class="facts">${escape(project.label)}. ${escape(project.technologies.join(', '))}</p></div>${actions(project)}</article>`).join('')}</div></section>
   <section class="club" id="experience" data-via="30"><h2>${escape(freelance.role)}</h2><div class="duo"><p>${escape(freelance.summary)}</p>${list(freelance.responsibilities)}</div></section>
-  <div class="gallery" id="testimonials" data-via="72">${testimonials.map(review => `<figure class="shout"><blockquote>${escape(review.quote)}</blockquote><figcaption>${image({ id: review.avatar, alt: '' }, '44px')}<span>${escape(review.name)}, ${escape(review.country)}<br>${review.rating} out of 5 on Fiverr</span></figcaption></figure>`).join('')}</div>
+  <div class="gallery" id="testimonials" data-via="72">${testimonials.filter(item => item !== early).map(item => review(item)).join('')}</div>
   <section class="club" id="skills" data-via="26"><h2>Technical skills</h2><table class="score"><tbody>${skills.map(group => `<tr><th scope="row">${escape(group.title)}</th><td>${list(group.items)}</td></tr>`).join('')}</tbody></table></section>
   <section class="club" id="about" data-via="74"><h2>About me</h2><div class="duo"><div>${profile.about.map(text => `<p>${escape(text)}</p>`).join('')}</div><div class="jobs">${experience.map(job => `<h3>${escape(job.employer)}</h3><p>${escape(job.role)}${job.period ? `, ${escape(job.period)}` : ''}. ${escape(job.details)}</p>`).join('')}</div></div></section>
   <div class="last-cup" data-stop><div class="hole" style="left:50%;top:50%">${flag('')}</div></div>
